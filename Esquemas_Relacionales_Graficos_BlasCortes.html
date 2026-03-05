@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esquemas Relacionales – Blas Cortés Valentín Emiliano</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #2a3a55;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --pk: #fbbf24;
+    --fk: #f87171;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --green: #34d399;
+    --header-bg: #0ea5e9;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    padding: 40px 30px;
+    min-width: 900px;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    text-align: center;
+    padding: 80px 40px;
+    background: linear-gradient(135deg, #0b0f1a 0%, #111827 50%, #0b1529 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(0,212,255,0.08) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 40% at 80% 80%, rgba(124,58,237,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cover-tag {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.3);
+    padding: 4px 16px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  .cover h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 48px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .cover h1 span { color: var(--accent); }
+  .cover .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 40px;
+    letter-spacing: 1px;
+  }
+  .cover-info {
+    display: inline-flex;
+    gap: 40px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .cover-info-item { text-align: left; }
+  .cover-info-item .label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .cover-info-item .value {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* ── SECTION ── */
+  .schema-section {
+    margin-bottom: 70px;
+    animation: fadeIn 0.5s ease both;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .section-num {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .section-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── DIAGRAM CANVAS ── */
+  .diagram-canvas {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 40px 30px;
+    position: relative;
+    overflow: visible;
+  }
+
+  .tables-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    justify-content: center;
+    position: relative;
+    flex-wrap: nowrap;
+  }
+
+  /* ── TABLE BOX ── */
+  .db-table {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    min-width: 180px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+  }
+  .db-table.pk-table { border-color: rgba(0,212,255,0.4); }
+
+  .db-table-header {
+    background: linear-gradient(90deg, #0369a1, #0ea5e9);
+    padding: 10px 14px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .db-table-header .table-icon { font-size: 14px; }
+
+  .db-table-body { }
+  .db-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    font-size: 11px;
+    border-top: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.15s;
+  }
+  .db-field:hover { background: rgba(255,255,255,0.03); }
+  .db-field .badge {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+  .badge-pk { background: rgba(251,191,36,0.15); color: var(--pk); border: 1px solid rgba(251,191,36,0.3); }
+  .badge-fk { background: rgba(248,113,113,0.1); color: var(--fk); border: 1px solid rgba(248,113,113,0.3); }
+  .badge-empty { width: 29px; }
+  .field-name { color: var(--text); font-weight: 400; }
+  .field-name.is-pk { color: var(--pk); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+  .field-name.is-fk { color: var(--fk); }
+  .field-type { color: var(--muted); font-size: 9px; margin-left: auto; }
+
+  /* ── CONNECTOR ── */
+  .connector-wrap {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+    align-self: center;
+    padding: 0 4px;
+  }
+  .connector-line {
+    height: 2px;
+    width: 50px;
+    background: linear-gradient(90deg, var(--border), var(--accent), var(--border));
+    position: relative;
+  }
+  .connector-label {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    white-space: nowrap;
+    font-weight: 700;
+  }
+  .connector-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .connector-arrow {
+    width: 0; height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 8px solid var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ── INTERMEDIATE TABLE (N:M) ── */
+  .intermediate-table .db-table-header {
+    background: linear-gradient(90deg, #4c1d95, #7c3aed);
+  }
+  .intermediate-table { border-color: rgba(124,58,237,0.4); }
+
+  /* ── NOTATION BOX ── */
+  .notation-box {
+    margin-top: 24px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 20px;
+  }
+  .notation-title {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .notation-line {
+    font-size: 12px;
+    margin-bottom: 5px;
+    line-height: 1.6;
+  }
+  .notation-table { color: var(--accent); font-weight: 700; }
+  .notation-pk { color: var(--pk); text-decoration: underline; text-underline-offset: 2px; }
+  .notation-fk { color: var(--fk); }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    gap: 24px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* ── VERTICAL LAYOUT (for complex schemas) ── */
+  .tables-vertical {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .tables-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    align-items: start;
+    justify-items: center;
+  }
+  .tables-grid-complex {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .tables-row-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    justify-content: center;
+  }
+
+  .v-connector-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .v-connector-line {
+    width: 2px;
+    height: 40px;
+    background: linear-gradient(180deg, var(--border), var(--accent), var(--border));
+  }
+  .v-connector-label {
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    font-weight: 700;
+  }
+
+  hr.section-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 60px 0;
+  }
+
+  @media print {
+    body { background: white; color: black; }
+    .schema-section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-tag">Modelado de Datos</div>
+  <h1>Esquemas<br><span>Relacionales</span></h1>
+  <p class="subtitle">Tarea: Ejercicios de Aplicación — Diagramas ER → Modelo Relacional</p>
+  <div class="cover-info">
+    <div class="cover-info-item">
+      <div class="label">Alumno</div>
+      <div class="value">Blas Cortés Valentín Emiliano</div>
+    </div>
+    <div class="cover-info-item">
+      <div class="label">Materia</div>
+      <div class="value">Modelado de Datos</div>
+    </div>
+    <div class="cover-info-item">
+      <div class="label">Docente</div>
+      <div class="value">M. en A. Hugo A. Quiroz Mtz. E.</div>
+    </div>
+    <div class="cover-info-item">
+      <div class="label">Institución</div>
+      <div class="value">IPN — ESCA Santo Tomás</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCHEMA 1: CLIENTE – PRÉSTAMO
+═══════════════════════════════════════════════════════ -->
+<div class="schema-section">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div>
+      <div class="section-title">Cliente – Préstamo</div>
+      <div class="section-note">Relación N:M via tabla intermedia PRESTATARIO</div>
+    </div>
+  </div>
+  <div class="diagram-canvas">
+    <div class="tables-row">
+
+      <!-- CLIENTE -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> CLIENTE</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">id_cliente</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre_cliente</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">calle_cliente</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">ciudad_cliente</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line"><span class="connector-label">1 : N</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- PRESTATARIO -->
+      <div class="db-table intermediate-table">
+        <div class="db-table-header"><span class="table-icon">◈</span> PRESTATARIO</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">id_cliente</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">num_prestamo</span><span class="field-type">INT</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line"><span class="connector-label">N : 1</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- PRÉSTAMO -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> PRÉSTAMO</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">numero_prestamo</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">importe</span><span class="field-type">DECIMAL</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notation -->
+    <div class="notation-box">
+      <div class="notation-title">Notación Relacional</div>
+      <div class="notation-line"><span class="notation-table">CLIENTE</span>(<span class="notation-pk">id_cliente</span>, nombre_cliente, calle_cliente, ciudad_cliente)</div>
+      <div class="notation-line"><span class="notation-table">PRÉSTAMO</span>(<span class="notation-pk">numero_prestamo</span>, importe)</div>
+      <div class="notation-line"><span class="notation-table">PRESTATARIO</span>(<span class="notation-pk"><span class="notation-fk">id_cliente</span></span>, <span class="notation-pk"><span class="notation-fk">numero_prestamo</span></span>)</div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="badge badge-pk">PK</span> Clave Primaria (subrayado)</div>
+      <div class="legend-item"><span class="badge badge-fk">FK</span> Clave Foránea</div>
+      <div class="legend-item" style="color:#7c3aed">◈ Tabla intermedia (relación N:M)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCHEMA 2: EMPLEADO – PRODUCTO
+═══════════════════════════════════════════════════════ -->
+<div class="schema-section">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div>
+      <div class="section-title">Empleado – Producto</div>
+      <div class="section-note">Relación N:M "Gestiona" — un empleado gestiona varios productos y viceversa</div>
+    </div>
+  </div>
+  <div class="diagram-canvas">
+    <div class="tables-row">
+
+      <!-- EMPLEADO -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> EMPLEADO</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">idusuario</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">apepat</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">apemat</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">direccion</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">telefono</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">contraseña</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line"><span class="connector-label">1 : N</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- GESTIONA -->
+      <div class="db-table intermediate-table">
+        <div class="db-table-header"><span class="table-icon">◈</span> GESTIONA</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">idusuario</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">idproducto</span><span class="field-type">INT</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line"><span class="connector-label">N : 1</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- PRODUCTO -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> PRODUCTO</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">idproducto</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">cantidad</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">existencia</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">presenta</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notation-box">
+      <div class="notation-title">Notación Relacional</div>
+      <div class="notation-line"><span class="notation-table">EMPLEADO</span>(<span class="notation-pk">idusuario</span>, nombre, apepat, apemat, direccion, telefono, contraseña)</div>
+      <div class="notation-line"><span class="notation-table">PRODUCTO</span>(<span class="notation-pk">idproducto</span>, nombre, cantidad, existencia, presenta)</div>
+      <div class="notation-line"><span class="notation-table">GESTIONA</span>(<span class="notation-pk"><span class="notation-fk">idusuario</span></span>, <span class="notation-pk"><span class="notation-fk">idproducto</span></span>)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCHEMA 3: CLIENTE – CUENTA
+═══════════════════════════════════════════════════════ -->
+<div class="schema-section">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div>
+      <div class="section-title">Cliente – Cuenta</div>
+      <div class="section-note">Relación "Tiene" — un cliente puede tener múltiples cuentas bancarias</div>
+    </div>
+  </div>
+  <div class="diagram-canvas">
+    <div class="tables-row">
+
+      <!-- CLIENTE -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> CLIENTE</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">Id_cliente</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre_cliente</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">calle_cliente</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">ciudad_cliente</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line"><span class="connector-label">1 : N</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- TIENE -->
+      <div class="db-table intermediate-table">
+        <div class="db-table-header"><span class="table-icon">◈</span> TIENE</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">Id_cliente</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">numero_cuenta</span><span class="field-type">INT</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line"><span class="connector-label">N : 1</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- CUENTA -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> CUENTA</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">numero_cuenta</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">saldo</span><span class="field-type">DECIMAL</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notation-box">
+      <div class="notation-title">Notación Relacional</div>
+      <div class="notation-line"><span class="notation-table">CLIENTE</span>(<span class="notation-pk">Id_cliente</span>, nombre_cliente, calle_cliente, ciudad_cliente)</div>
+      <div class="notation-line"><span class="notation-table">CUENTA</span>(<span class="notation-pk">numero_cuenta</span>, saldo)</div>
+      <div class="notation-line"><span class="notation-table">TIENE</span>(<span class="notation-pk"><span class="notation-fk">Id_cliente</span></span>, <span class="notation-pk"><span class="notation-fk">numero_cuenta</span></span>)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCHEMA 4: ASEGURADORA – CLIENTE – COCHE – ACCIDENTE
+═══════════════════════════════════════════════════════ -->
+<div class="schema-section">
+  <div class="section-header">
+    <div class="section-num">4</div>
+    <div>
+      <div class="section-title">Aseguradora – Cliente – Coche – Accidente</div>
+      <div class="section-note">Cadena de relaciones: 1:M → 1:M → 1:M en cascada</div>
+    </div>
+  </div>
+  <div class="diagram-canvas">
+    <div class="tables-row" style="align-items:flex-start; flex-wrap:wrap; gap:0; row-gap:20px;">
+
+      <!-- COMPAÑÍA DE SEGUROS -->
+      <div class="db-table pk-table" style="min-width:170px">
+        <div class="db-table-header" style="font-size:11px"><span class="table-icon">⊞</span> COMPAÑÍA SEGUROS</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">registro</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">direccion</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:40px"><span class="connector-label">1 : M</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- CLIENTES -->
+      <div class="db-table pk-table" style="min-width:160px">
+        <div class="db-table-header"><span class="table-icon">⊞</span> CLIENTES</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">curp</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">direccion</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge badge-fk">FK</span><span class="field-name is-fk">registro</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:40px"><span class="connector-label">1 : M</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- COCHES -->
+      <div class="db-table pk-table" style="min-width:155px">
+        <div class="db-table-header"><span class="table-icon">⊞</span> COCHES</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">matricula</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">marca</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">modelo</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge badge-fk">FK</span><span class="field-name is-fk">curp</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:40px"><span class="connector-label">1 : M</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- ACCIDENTES -->
+      <div class="db-table pk-table" style="min-width:160px">
+        <div class="db-table-header"><span class="table-icon">⊞</span> ACCIDENTES</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">folio</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">lugar</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">fecha</span><span class="field-type">DATE</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">descripcion</span><span class="field-type">TEXT</span></div>
+          <div class="db-field"><span class="badge badge-fk">FK</span><span class="field-name is-fk">matricula</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notation-box">
+      <div class="notation-title">Notación Relacional</div>
+      <div class="notation-line"><span class="notation-table">COMPAÑÍA_SEGUROS</span>(<span class="notation-pk">registro</span>, nombre, direccion)</div>
+      <div class="notation-line"><span class="notation-table">CLIENTES</span>(<span class="notation-pk">curp</span>, nombre, direccion, <span class="notation-fk">registro</span>)</div>
+      <div class="notation-line"><span class="notation-table">COCHES</span>(<span class="notation-pk">matricula</span>, marca, modelo, <span class="notation-fk">curp</span>)</div>
+      <div class="notation-line"><span class="notation-table">ACCIDENTES</span>(<span class="notation-pk">folio</span>, lugar, fecha, descripcion, <span class="notation-fk">matricula</span>)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCHEMA 5: AUTOR – LIBRO – EJEMPLAR – USUARIO
+═══════════════════════════════════════════════════════ -->
+<div class="schema-section">
+  <div class="section-header">
+    <div class="section-num">5</div>
+    <div>
+      <div class="section-title">Autor – Libro – Ejemplar – Usuario</div>
+      <div class="section-note">M:N Autor-Libro (ESCRIBE) · 1:M Libro-Ejemplar (TIENE) · M:N Usuario-Ejemplar (SACA)</div>
+    </div>
+  </div>
+  <div class="diagram-canvas">
+
+    <!-- ROW 1: AUTOR → ESCRIBE → LIBRO → TIENE → EJEMPLAR -->
+    <div class="tables-row" style="flex-wrap:wrap; row-gap:20px;">
+
+      <!-- AUTOR -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> AUTOR</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">codigo</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:36px"><span class="connector-label">M : N</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- ESCRIBE -->
+      <div class="db-table intermediate-table">
+        <div class="db-table-header"><span class="table-icon">◈</span> ESCRIBE</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">cod_autor</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">cod_libro</span><span class="field-type">INT</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:36px"><span class="connector-label">N : 1</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- LIBRO -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> LIBRO</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">codigo</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">titulo</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">ISBN</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">editorial</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">paginas</span><span class="field-type">INT</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:36px"><span class="connector-label">1 : M</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- EJEMPLAR -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> EJEMPLAR</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">codigo</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">localizacion</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge badge-fk">FK</span><span class="field-name is-fk">cod_libro</span><span class="field-type">INT</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:36px"><span class="connector-label">M : N</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- SACA -->
+      <div class="db-table intermediate-table">
+        <div class="db-table-header"><span class="table-icon">◈</span> SACA</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">cod_usuario</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="badge badge-fk" style="margin-left:2px">FK</span><span class="field-name is-fk">cod_ejemplar</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">fecha_prestamo</span><span class="field-type">DATE</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">fecha_devolucion</span><span class="field-type">DATE</span></div>
+        </div>
+      </div>
+
+      <div class="connector-wrap">
+        <div class="connector-dot"></div>
+        <div class="connector-line" style="width:36px"><span class="connector-label">N : 1</span></div>
+        <div class="connector-arrow"></div>
+      </div>
+
+      <!-- USUARIO -->
+      <div class="db-table pk-table">
+        <div class="db-table-header"><span class="table-icon">⊞</span> USUARIO</div>
+        <div class="db-table-body">
+          <div class="db-field"><span class="badge badge-pk">PK</span><span class="field-name is-pk">codigo</span><span class="field-type">INT</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">nombre</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">telefono</span><span class="field-type">VARCHAR</span></div>
+          <div class="db-field"><span class="badge-empty"></span><span class="field-name">direccion</span><span class="field-type">VARCHAR</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notation-box">
+      <div class="notation-title">Notación Relacional</div>
+      <div class="notation-line"><span class="notation-table">AUTOR</span>(<span class="notation-pk">codigo</span>, nombre)</div>
+      <div class="notation-line"><span class="notation-table">LIBRO</span>(<span class="notation-pk">codigo</span>, titulo, ISBN, editorial, paginas)</div>
+      <div class="notation-line"><span class="notation-table">ESCRIBE</span>(<span class="notation-pk"><span class="notation-fk">cod_autor</span></span>, <span class="notation-pk"><span class="notation-fk">cod_libro</span></span>)</div>
+      <div class="notation-line"><span class="notation-table">EJEMPLAR</span>(<span class="notation-pk">codigo</span>, localizacion, <span class="notation-fk">cod_libro</span>)</div>
+      <div class="notation-line"><span class="notation-table">USUARIO</span>(<span class="notation-pk">codigo</span>, nombre, telefono, direccion)</div>
+      <div class="notation-line"><span class="notation-table">SACA</span>(<span class="notation-pk"><span class="notation-fk">cod_usuario</span></span>, <span class="notation-pk"><span class="notation-fk">cod_ejemplar</span></span>, fecha_prestamo, fecha_devolucion)</div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="badge badge-pk">PK</span> Clave Primaria</div>
+      <div class="legend-item"><span class="badge badge-fk">FK</span> Clave Foránea</div>
+      <div class="legend-item" style="color:#7c3aed">◈ Tabla intermedia N:M</div>
+      <div class="legend-item" style="color:var(--muted)">⊞ Entidad independiente</div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div style="text-align:center; padding: 40px 0 20px; color: var(--muted); font-size: 10px; letter-spacing: 2px; text-transform:uppercase;">
+  Blas Cortés Valentín Emiliano · Modelado de Datos · IPN ESCA Santo Tomás · 2025
+</div>
+
+</body>
+</html>
